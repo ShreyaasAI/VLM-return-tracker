@@ -9,5 +9,7 @@ requests
 pytest
 pillow
 mlflow
-mlflow.sklearn
-dotenv
+python-dotenv
+langchain-openrouter
+psycopg[binary]
+joblib

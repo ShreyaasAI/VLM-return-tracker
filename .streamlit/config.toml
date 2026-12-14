@@ -1,0 +1,24 @@
+[theme]
+base = "dark"
+# forest off-black ground, bone ink, one amber accent (= "needs a human")
+backgroundColor = "#0F1512"
+secondaryBackgroundColor = "#18211C"
+textColor = "#ECE5D5"
+primaryColor = "#E8A33D"
+linkColor = "#E8A33D"
+borderColor = "#2A352E"
+dataframeBorderColor = "#2A352E"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+baseFontSize = 15
+font = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap, sans-serif"
+headingFont = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&display=swap, sans-serif"
+codeFont = "monospace"
+headingFontWeights = [800, 700, 700, 600, 600, 600]
+chartCategoricalColors = ["#E8A33D", "#7FA88B", "#D0604A", "#8FA7C4", "#C9B98F", "#5F6E63"]
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+maxUploadSize = 5
