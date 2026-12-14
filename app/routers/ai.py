@@ -4,12 +4,13 @@ import json
 from openai import OpenAI
 from dotenv import load_dotenv
 load_dotenv()
-os.environ["OPENAI_API_KEY"] = os.getenv("OPENAI_API_KEY")
-vlm = OpenAI(base_url=os.getenv("VLM_URL"),api_key=os.getenv("VLM_KEY"))
-llm = OpenAI(base_url=os.getenv("LLM_URL"),api_key=os.getenv("LLM_KEY"))
+
+vlm = OpenAI(base_url=os.getenv("VLM_URL"), api_key=os.getenv("VLM_KEY"))
+llm = OpenAI(base_url=os.getenv("LLM_URL"), api_key=os.getenv("LLM_KEY"))
+
 PRICE_LIMIT=2000
 
-VLM_PROMPT = ('Catalog ids:'+ os.getenv("CATALOG")+ '. Identify the garment  and the defect on it'
+VLM_PROMPT = ('Catalog ids:'+ (os.getenv("CATALOG") or "")+ '. Identify the garment  and the defect on it'
 'Reply JSON only: {"product_id" : "<id or unknown>","defect":"tear|stain|hole|fade|zip|none", "severity":"high|medium|low"}')
 
 POLICY = ('You triage clothing product return requests. Input is JSON. Reply JSON only:'
@@ -21,17 +22,21 @@ def parse(t):
     return json.loads(t[t.find("{"):t.rfind("}")+1])
 
 def ask(client, model, messages):
-    r = client.chat.completions.create(model=model, temperature=2, max_tokens=5000,
-                                       timeout=60, messages=messages)
+    r = client.chat.completions.create(
+        model=model,
+        temperature=0,
+        max_tokens=5000,
+        timeout=60,
+        messages=messages,
+    )
     t = r.choices[0].message.content or ''
-    print('RAW:', repr(t[:300]), '| finish:', t.finish_reason) 
     t = t.split('</think>')[-1]  
     return parse(t)
 
 def look(path):
     try:
         b64 = base64.b64encode(open(path, 'rb').read()).decode()
-        msg = [{"role":"user","content":[{"type":"img_url","img_url":{"url":"data:image/jpg" + b64}},
+        msg = [{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/jpeg;base64," + b64}},
         {"type":"text","text":VLM_PROMPT}]}]
     except Exception as e:
         print("Look failed",e)    
@@ -42,8 +47,17 @@ def look(path):
         print("VLM Error:", e)
         return {"product_id": "unknown", "severity": "unknown", "defect": "unknown"}
 def decide(case):
-    if case['duplicate'] or case['price'] > 2000 or case["anomaly"]: 
-        return {"route":"human", "reason" : "hard rule"}
+    # VLM failure or high severity must never reach the LLM: a blank/non-garment photo or a
+    # prompt-injected complaint could otherwise get auto-approved
+    hits = [why for why, on in [
+        ("photo already used in another return", case['duplicate']),
+        (f"price above {PRICE_LIMIT}", case['price'] > PRICE_LIMIT),
+        ("unusual pattern for this customer/order", case['anomaly']),
+        ("high severity defect", case.get('severity') == 'high'),
+        ("vision model could not read the photo", 'unknown' in (case.get('severity'), case.get('defect'))),
+    ] if on]
+    if hits:
+        return {"route": "human", "reason": "hard rule: " + "; ".join(hits)}
 
     try:
         o = ask(llm, os.environ["LLM_MODEL"], [{"role":"system", "content":POLICY},
@@ -53,4 +67,3 @@ def decide(case):
     except Exception as e:
         print("LLM Error:",e)
         return {"route":"human", "reason":"llm failed"}
-

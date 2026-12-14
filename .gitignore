@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# local agent / tool config (stays on this machine)
+.claude/
+.freebuff/
+CLAUDE.md
+CLAUDE.local.md
+
+# local data and run artifacts
+app/uploads/
+app/mlflow.db
+app/mlruns/
+mlflow.db
+mlruns/
+*.joblib
+
+# python / editor junk
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.vscode/
+.idea/

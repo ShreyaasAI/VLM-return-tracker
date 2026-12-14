@@ -12,7 +12,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import OneClassSVM
 
 
-F = ["days_since_purchase","price","customer_return"]
+F = ["days_since_purchase","price","duplicate"]
 C = ["defect", "severity"]
 MODELS  = {
     "isolation_forest": lambda:IsolationForest(random_state=0),
@@ -26,7 +26,7 @@ MODELS  = {
 
 def pipe(name):
     pre = ColumnTransformer([('num',StandardScaler(),F), ('cat',OneHotEncoder(handle_unknown='ignore',sparse_output=False),C)])
-    return Pipeline([('preprocess',pre),('model',MODELS[name()])])
+    return Pipeline([('preprocess',pre),('model',MODELS[name]())])
 
 def risk_score(pipe,x):
     if hasattr(pipe,'predict_proba'):
